@@ -1,0 +1,7 @@
+---
+app_image: "ghcr.io/statiqq-dev/devops-ci-app"
+app_tag: "2b475ca965e0606ab32342a8665cee3f1293fc2c"
+app_container_name: "devops-ci-app"
+app_host_port: 5000
+app_internal_port: 5000
+app_platform: linux/amd64
