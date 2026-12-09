@@ -216,3 +216,24 @@ scp scripts/audit.sh devops:~/audit.sh
 ssh -t devops '~/audit.sh; echo "Код возврата: $?"'    # ожидается 0
 ssh devops.local -p 2222 -i ~/.ssh/devops_vm -l devops 'hostname -f'
 ```
+
+## 10. Ansible
+
+Проект расположен в каталоге `ansible/` репозитория. Управляющий узел — Mac, управляемый — Ubuntu 24.04 на VM. Адрес VM в сети Parallels — `10.211.55.6`.
+
+Для первого запуска используется `inventory/bootstrap.ini` с пользователем `student`. Ключ для него предварительно установлен через `ssh-copy-id`, пароль sudo вводится интерактивно. Дальнейшие запуски используют `inventory/prod.ini`, пользователя `devops` и ключ `~/.ssh/devops_vm`.
+
+Роль `base` устанавливает Docker и зависимости, `ssh` настраивает пользователя, ключ и UFW, `nginx` публикует обратный прокси, `app` загружает образ и запускает контейнер. VM использует ARM64, а учебный образ из ПР № 10 собран для AMD64, поэтому установлены `qemu-user-static` и `binfmt-support`, а платформа контейнера задана как `linux/amd64`.
+
+Образ — `ghcr.io/statiqq-dev/devops-ci-app`, проверенный SHA — `2b475ca965e0606ab32342a8665cee3f1293fc2c`. Приложение слушает порт 5000 только на `127.0.0.1`, снаружи доступно через Nginx на порту 80. Проверка — `/health`.
+
+```bash
+cd ansible
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventory/bootstrap.ini site.yml --ask-become-pass
+ansible-playbook site.yml
+ansible-playbook verify.yml
+curl --fail http://10.211.55.6/health
+```
+
+`verify.yml` проверяет действующие настройки SSH, состояние контейнера и ответ приложения без изменений на VM.
